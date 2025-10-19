@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Raiku Knowledge Quiz</title>
+  <style>
+    :root{
+      --bg:#06070a;
+      --panel:linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      --neon-1:#7afcff; /* cyan */
+      --neon-2:#9d7bff; /* purple */
+      --accent:#ff7ab6; /* pink */
+      --muted:#9aa3b2;
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --radius:16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(157,123,255,0.06), transparent),
+                  radial-gradient(900px 400px at 90% 90%, rgba(122,252,255,0.04), transparent),
+                  var(--bg);
+      color:#e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:32px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:24px;
+    }
+
+    .container{
+      width:min(980px,96%);
+      background:var(--panel);
+      border-radius:20px;
+      padding:28px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      backdrop-filter: blur(8px) saturate(120%);
+      border: 1px solid rgba(255,255,255,0.03);
+      position:relative;
+      overflow:hidden;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      gap:18px;
+      margin-bottom:18px;
+    }
+    .logo{
+      width:72px;height:72px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(135deg,var(--neon-2),var(--neon-1));
+      box-shadow: 0 6px 30px rgba(121,72,255,0.18), 0 0 30px rgba(122,252,255,0.06) inset;
+      font-weight:700;color:#041018;font-size:22px;letter-spacing:1px;
+    }
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .main{
+      display:grid;grid-template-columns: 1fr 340px;gap:20px;align-items:start;
+    }
+
+    /* QUIZ CARD */
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--radius);
+      padding:22px;
+      min-height:420px;
+    }
+
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .meta .progress{font-size:13px;color:var(--muted)}
+    .timer{font-weight:700;color:var(--neon-1)}
+
+    .question{font-size:18px;margin:12px 0 18px}
+    .choices{display:flex;flex-direction:column;gap:12px}
+    .choice{background:var(--glass);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);cursor:pointer;transition:transform .12s ease, box-shadow .12s ease}
+    .choice:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+    .choice.selected{outline:2px solid rgba(122,252,255,0.12);box-shadow:0 10px 30px rgba(122,252,255,0.03)}
+
+    .controls{display:flex;gap:12px;align-items:center;margin-top:18px}
+    button.btn{
+      background:linear-gradient(90deg,var(--neon-1),var(--neon-2));
+      border:none;padding:10px 14px;border-radius:12px;color:#041018;font-weight:700;cursor:pointer;
+      box-shadow:0 8px 30px rgba(157,123,255,0.12);
+    }
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    /* SIDEBAR */
+    .side{
+      position:relative;padding:14px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.02);
+      height:100%;
+    }
+    .score{font-size:28px;font-weight:800;letter-spacing:0.6px}
+    .small{font-size:13px;color:var(--muted)}
+    .q-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .q-pill{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--glass);cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .q-pill.answered{background:linear-gradient(90deg,var(--neon-1),var(--neon-2));color:#041018}
+
+    .footer-note{margin-top:12px;color:var(--muted);font-size:13px}
+
+    /* Results overlay */
+    .overlay{position:absolute;inset:0;background:linear-gradient(180deg, rgba(2,6,23,0.7), rgba(2,6,23,0.85));display:flex;align-items:center;justify-content:center;border-radius:20px}
+    .results{width:min(800px,96%);background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:22px;border-radius:16px}
+    .grade{display:flex;gap:16px;align-items:center}
+    .big-grade{font-size:48px;font-weight:900}
+    .details{color:var(--muted)}
+    .explain{margin-top:12px;background:var(--glass-2);padding:12px;border-radius:10px}
+
+    /* small screens */
+    @media (max-width:880px){
+      .main{grid-template-columns: 1fr;}
+      .side{order:2}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header>
+      <div class="logo">RAIKU</div>
+      <div>
+        <h1>Raiku Knowledge Quiz</h1>
+        <p class="lead">A compact, neon-themed 12-question general knowledge quiz — challenge yourself!</p>
+      </div>
+    </header>
+
+    <div class="main">
+      <section class="card" aria-labelledby="quiz-heading">
+        <div class="meta">
+          <div class="progress" id="progress">Question 1 of 12</div>
+          <div class="timer" id="timer">No timer</div>
+        </div>
+
+        <div>
+          <h2 id="quiz-heading" class="question">Loading question…</h2>
+          <div class="choices" id="choices" role="list"></div>
+        </div>
+
+        <div class="controls">
+          <button class="ghost" id="prevBtn" title="Previous question">◀ Prev</button>
+          <button class="ghost" id="nextBtn" title="Next question">Next ▶</button>
+          <div style="flex:1"></div>
+          <button class="btn" id="submitBtn">Submit Quiz</button>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div>
+          <div class="small">Score</div>
+          <div class="score" id="score">0 / 12</div>
+          <div class="footer-note">Select an answer for each question. You can change answers before submitting.</div>
+
+          <div style="margin-top:14px;" class="small">Question map</div>
+          <div class="q-list" id="qList"></div>
+
+          <div style="margin-top:14px;display:flex;gap:8px">
+            <button class="ghost" id="resetBtn">Reset</button>
+            <button class="ghost" id="shuffleBtn">Shuffle Qs</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- results overlay -->
+    <div id="overlay" class="overlay" style="display:none">
+      <div class="results" role="dialog" aria-modal="true">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="grade"><div class="big-grade" id="finalScore">0%</div><div class="details" id="finalText">Keep going — learn & repeat!</div></div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">You answered <span id="correctCount">0</span> correct out of <strong>12</strong></div>
+            <div class="small">Score: <strong id="scoreText">0 / 12</strong></div>
+          </div>
+        </div>
+
+        <div class="explain" id="explanations" style="margin-top:16px;max-height:320px;overflow:auto"></div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="ghost" id="closeBtn">Close</button>
+          <button class="btn" id="retryBtn">Retry Quiz</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+// Raiku Knowledge Quiz — Questions (12 high-quality general knowledge items)
+const QUESTIONS = [
+  {
+    id:1,
+    q: "What is Raiku’s primary goal on the Solana network?",
+    choices: ["0. Create a new token standard
+1. Extend network communication functions and coordination layer
+2. Become a decentralized exchange
+3. Build a wallet exclusively"],
+    a: 1,
+    explain: "(It is a coordination layer designed to extend critical network communication functions on Solana)"
+  },
+  {
+    id:2,
+    q: "Which of the following is a capability mentioned for Raiku?",
+    choices: ["0. Block-space reservation ahead of time
+1. Instant token creation for users
+2. Built-in NFT marketplace
+3. Peer-to-peer lending platform"],
+    a: 0,
+    explain: "(Raiku lets you “reserve blockspace ahead of time” for guaranteed execution)"
+  },
+
+    id:3,
+    q: "According to the site, how many Raiku nodes are globally distributed?",
+    choices:0. ~100
+1. ~200
+2. ~500+
+3. ~1000,
+    a: 2,
+    explain: "(The site claims “500+ Raiku nodes spread across the world”)"
+  },
+  {
+    id:4,
+    q: "In the use-cases list, which one is not explicitly mentioned on Raiku’s page?",
+    choices: ["0. Finance
+1. Gaming
+2. AI & machine learning
+3. Social-media platform for creators"],
+    a: 3,
+    explain: "D (Social-media platform for creators is not listed; they list finance, gaming, AI/ML, DePIN etc.)"
+  },
+  {
+    id:5,
+    q: "What feature does Raiku claim to deliver that improves certainty of transactions?",
+    choices: ["0. Zero transaction fees
+1. Guaranteed execution with “pre-confirmations”
+2. Auto token swaps
+3. Built-in custodial wallets"],
+    a: 1,
+    explain: "(It offers “pre-confirmations” for guaranteed execution)"
+}
+];
+
+
+// Application state
+let state = {
+questions: structuredClone(QUESTIONS),
+index: 0,
+answers: Array(QUESTIONS.length).fill(null),
+submitted: false
+};
+// DOM refs
+const progressEl = document.getElementById('progress');
+const questionEl = document.getElementById('quiz-heading');
+const choicesEl = document.getElementById('choices');
+const scoreEl = document.getElementById('score');
+const qListEl = document.getElementById('qList');
+const overlay = document.getElementById('overlay');
+const finalScoreEl = document.getElementById('finalScore');
+const finalText = document.getElementById('finalText');
+const correctCountEl = document.getElementById('correctCount');
+const scoreTextEl = document.getElementById('scoreText');
+const explanationsEl = document.getElementById('explanations');
+
+// Helpers
+function renderQuestion(){
+  const q = state.questions[state.index];
+  progressEl.textContent = `Question ${state.index+1} of ${state.questions.length}`;
+  questionEl.textContent = q.q;
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.type = 'button';
+    btn.setAttribute('role','listitem');
+    btn.innerHTML = `<strong>${String.fromCharCode(65+i)}.</strong> <span style='margin-left:8px'>${c}</span>`;
+    if(state.answers[state.index]===i) btn.classList.add('selected');
+    btn.addEventListener('click',()=>{
+      state.answers[state.index]=i;
+      updateScorePreview();
+      renderQuestion();
+      updatePills();
+    });
+    choicesEl.appendChild(btn);
+  });
+}
+
+function updateScorePreview(){
+  const answered = state.answers.filter(x=>x!==null).length;
+  const score = state.answers.reduce((acc,val,idx)=>{
+    if(val===null) return acc; return acc + (val===state.questions[idx].a ? 1:0);
+  },0);
+  scoreEl.textContent = `${score} / ${state.questions.length}`;
+}
+
+function updatePills(){
+  qListEl.innerHTML = '';
+  state.questions.forEach((q,idx)=>{
+    const pill = document.createElement('div');
+    pill.className = 'q-pill' + (state.answers[idx]!==null ? ' answered':'');
+    pill.textContent = idx+1;
+    pill.title = `Jump to question ${idx+1}`;
+    pill.addEventListener('click',()=>{ state.index = idx; renderQuestion(); });
+    qListEl.appendChild(pill);
+  });
+}
+
+function nextQuestion(){
+  if(state.index < state.questions.length-1) state.index++;
+  renderQuestion();
+}
+function prevQuestion(){
+  if(state.index>0) state.index--;
+  renderQuestion();
+}
+
+function shuffleQuestions(){
+  // Fisher-Yates
+  for(let i=state.questions.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [state.questions[i], state.questions[j]]=[state.questions[j], state.questions[i]];
+    // swap answers too to keep alignment
+    [state.answers[i], state.answers[j]]=[state.answers[j], state.answers[i]];
+  }
+  state.index = 0; updatePills(); renderQuestion();
+}
+
+function resetQuiz(){
+  state.questions = structuredClone(QUESTIONS);
+  state.index=0; state.answers = Array(state.questions.length).fill(null); state.submitted=false;
+  updateScorePreview(); updatePills(); renderQuestion(); overlay.style.display='none';
+}
+
+function submitQuiz(){
+  state.submitted = true;
+  // calculate
+  const correct = state.answers.reduce((acc,val,idx)=> acc + (val===state.questions[idx].a?1:0),0);
+  const total = state.questions.length;
+  const pct = Math.round((correct/total)*100);
+  finalScoreEl.textContent = pct + '%';
+  correctCountEl.textContent = correct;
+  scoreTextEl.textContent = `${correct} / ${total}`;
+  explanationsEl.innerHTML = '';
+
+  state.questions.forEach((q,idx)=>{
+    const your = state.answers[idx];
+    const div = document.createElement('div');
+    div.style.padding='8px';
+    div.style.borderBottom='1px dashed rgba(255,255,255,0.02)';
+    div.innerHTML = `
+      <div style="font-weight:700">Q${idx+1}. ${q.q}</div>
+      <div style="margin-top:6px">Your answer: <strong>${your===null?'<em>Unanswered</em>':String.fromCharCode(65+your)+'. '+q.choices[your]}</strong></div>
+      <div>Correct answer: <strong>${String.fromCharCode(65+q.a)}. ${q.choices[q.a]}</strong></div>
+      <div style="margin-top:6px;color:var(--muted);font-size:13px">Explanation: ${q.explain}</div>
+    `;
+    explanationsEl.appendChild(div);
+  });
+
+  // friendly message
+  if(pct>=90) finalText.textContent = 'Raiku Master — Brilliant!';
+  else if(pct>=70) finalText.textContent = 'Very Good — well done!';
+  else if(pct>=50) finalText.textContent = 'Not bad — keep learning!';
+  else finalText.textContent = 'Keep going — learn & repeat!';
+
+  overlay.style.display = 'flex';
+}
+
+// init
+renderQuestion(); updatePills(); updateScorePreview();
+
+// event listeners
+document.getElementById('nextBtn').addEventListener('click',()=>{ nextQuestion(); });
+document.getElementById('prevBtn').addEventListener('click',()=>{ prevQuestion(); });
+document.getElementById('shuffleBtn').addEventListener('click',()=>{ shuffleQuestions(); });
+document.getElementById('resetBtn').addEventListener('click',()=>{ if(confirm('Reset quiz and clear answers?')) resetQuiz(); });
+document.getElementById('submitBtn').addEventListener('click',()=>{ if(confirm('Submit your answers? You will see results.')) submitQuiz(); });
+document.getElementById('closeBtn').addEventListener('click',()=>{ overlay.style.display='none'; });
+document.getElementById('retryBtn').addEventListener('click',()=>{ resetQuiz(); });
+
+// keyboard shortcuts
+window.addEventListener('keydown', (e)=>{
+  if(e.key==='ArrowRight') nextQuestion();
+  if(e.key==='ArrowLeft') prevQuestion();
+  if(e.key==='Enter' && !state.submitted) submitQuiz();
+});
+
+</script>
+</body>
+</html>
